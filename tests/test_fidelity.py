@@ -195,6 +195,21 @@ def test_unsupported_claims_flags_bracketed_fact_beside_citation_id():
     assert [claim["missing_numbers"] for claim in flagged] == [["42"]]
 
 
+@pytest.mark.parametrize("draft", [
+    "Opened [㋋; S1; S2; L1; L2; L3].",
+    "Opened [㋋] [S1; S2; L1; L2; L3].",
+], ids=["mixed-bracket", "separate-brackets"])
+def test_supported_unicode_date_with_grouped_citations(draft):
+    source = "Opened in 12月."
+    sources = dict.fromkeys(("S1", "S2", "L1", "L2", "L3"), source)
+    assert markers_in(draft) == list(sources)
+    assert unsupported_claims(draft, sources) == []
+    g = grounding_score(draft, source)
+    assert g["content_cov"] == 1.0
+    assert g["n_content"] == 2  # both 'Opened' and the normalized month are checked
+    assert g["missing_numbers"] == []
+
+
 @pytest.mark.parametrize(("date", "number"), [("㋋", "12"), ("㏯", "16")])
 def test_unsupported_claims_flags_bracketed_unicode_date_beside_citation_id(date, number):
     draft = f"Opened [{date}; S1]."

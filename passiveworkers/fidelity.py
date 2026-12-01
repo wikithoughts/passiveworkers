@@ -78,7 +78,7 @@ def _strip_markers(text: str) -> str:
         span = match[0]
         separators = _MARKER.sub(" ", span[1:-1])
         # Some Unicode symbols, such as ㋋, normalize into claim words or numbers.
-        return span if tokenize(separators) else " "
+        return f"[{separators}]" if tokenize(separators) else " "
 
     return _CITATION_SPAN.sub(strip_if_citation, text or "")
 
