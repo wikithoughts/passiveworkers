@@ -40,7 +40,7 @@ such only own same too very s t just also against between through during before 
 """.split())
 
 _MARKER = re.compile(r"[SL]\d+")                 # a single citation marker, e.g. S3 / L1
-# A citation-only span may have punctuation and whitespace around its IDs, but no other word characters.
+# Candidate spans have no other word characters before Unicode normalization.
 _CITATION_SEPARATOR = r"[^\w\[\]]"
 _CITATION_SPAN = re.compile(
     rf"\[{_CITATION_SEPARATOR}*{_MARKER.pattern}(?:{_CITATION_SEPARATOR}+{_MARKER.pattern})*"
@@ -74,7 +74,13 @@ def tokenize(text: str) -> list[str]:
 
 def _strip_markers(text: str) -> str:
     """Remove citation-only spans while keeping literal bracketed claim text."""
-    return _CITATION_SPAN.sub(" ", text or "")
+    def strip_if_citation(match: re.Match[str]) -> str:
+        span = match[0]
+        separators = _MARKER.sub(" ", span[1:-1])
+        # Some Unicode symbols, such as ㋋, normalize into claim words or numbers.
+        return span if tokenize(separators) else " "
+
+    return _CITATION_SPAN.sub(strip_if_citation, text or "")
 
 
 def content_tokens(text: str) -> set[str]:

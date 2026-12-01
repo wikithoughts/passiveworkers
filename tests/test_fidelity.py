@@ -181,7 +181,7 @@ def test_unsupported_claims_empty_when_all_grounded():
     assert unsupported_claims(draft, sources) == []
 
 
-@pytest.mark.parametrize("citation", ["[S1; S2; L1]", "[S1 S2 L1]", "[S1, S2, L1,]", "[S1/S2/L1]"])
+@pytest.mark.parametrize("citation", ["[S1; S2; L1]", "[S1 S2 L1]", "[S1, S2, L1,]", "[S1/S2/L1]", "[S1、S2；L1，]"])
 def test_unsupported_claims_ignores_ids_in_citation_groups(citation):
     sources = dict.fromkeys(("S1", "S2", "L1"), "Opened.")
     draft = f"Opened {citation}."
@@ -193,6 +193,14 @@ def test_unsupported_claims_ignores_ids_in_citation_groups(citation):
 def test_unsupported_claims_flags_bracketed_fact_beside_citation_id():
     flagged = unsupported_claims("Revenue rose [42 percent; S1].", {"S1": "Revenue rose overall."})
     assert [claim["missing_numbers"] for claim in flagged] == [["42"]]
+
+
+@pytest.mark.parametrize(("date", "number"), [("㋋", "12"), ("㏯", "16")])
+def test_unsupported_claims_flags_bracketed_unicode_date_beside_citation_id(date, number):
+    draft = f"Opened [{date}; S1]."
+    assert markers_in(draft) == ["S1"]
+    flagged = unsupported_claims(draft, {"S1": "Opened."})
+    assert [claim["missing_numbers"] for claim in flagged] == [[number]]
 
 
 def test_unsupported_claims_never_flags_unverifiable_source():
