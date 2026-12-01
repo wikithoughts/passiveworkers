@@ -1,5 +1,7 @@
 """R15/D27 citation-fidelity scorer (passiveworkers/fidelity.py) — the pure grounding logic, plus
 the env-gated evidence capture in researcher.py. No network, no Ollama (all boundaries mocked)."""
+import pytest
+
 from passiveworkers.fidelity import (classify, content_tokens, grounding_score, markers_in,
                               numeric_tokens, parse_cited_claims, parse_source_map,
                               score_claim, significant_numbers, split_draft, split_sections)
@@ -177,6 +179,20 @@ def test_unsupported_claims_empty_when_all_grounded():
     draft = "Revenue rose 18% in 2026 [S1]."
     sources = {"S1": "The company reported revenue rose 18% in 2026 across regions."}
     assert unsupported_claims(draft, sources) == []
+
+
+@pytest.mark.parametrize("citation", ["[S1; S2; L1]", "[S1 S2 L1]", "[S1, S2, L1,]", "[S1/S2/L1]"])
+def test_unsupported_claims_ignores_ids_in_citation_groups(citation):
+    sources = dict.fromkeys(("S1", "S2", "L1"), "Opened.")
+    draft = f"Opened {citation}."
+    assert markers_in(draft) == list(sources)
+    assert unsupported_claims(draft, sources) == []
+    assert grounded_counts(draft, sources) == (1, 1)
+
+
+def test_unsupported_claims_flags_bracketed_fact_beside_citation_id():
+    flagged = unsupported_claims("Revenue rose [42 percent; S1].", {"S1": "Revenue rose overall."})
+    assert [claim["missing_numbers"] for claim in flagged] == [["42"]]
 
 
 def test_unsupported_claims_never_flags_unverifiable_source():

@@ -40,7 +40,12 @@ such only own same too very s t just also against between through during before 
 """.split())
 
 _MARKER = re.compile(r"[SL]\d+")                 # a single citation marker, e.g. S3 / L1
-_CITATION_SPAN = re.compile(rf"\[\s*{_MARKER.pattern}(?:\s*,\s*{_MARKER.pattern})*\s*\]")
+# A citation-only span may have punctuation and whitespace around its IDs, but no other word characters.
+_CITATION_SEPARATOR = r"[^\w\[\]]"
+_CITATION_SPAN = re.compile(
+    rf"\[{_CITATION_SEPARATOR}*{_MARKER.pattern}(?:{_CITATION_SEPARATOR}+{_MARKER.pattern})*"
+    rf"{_CITATION_SEPARATOR}*\]"
+)
 _BRACKET = re.compile(r"\[([^\]]*)\]")           # contents of every [...] span
 _DIGIT = re.compile(r"\d")
 _SENT_SPLIT = re.compile(r"(?<=[.!?])\s+")       # naive sentence split (good enough for an eval)
