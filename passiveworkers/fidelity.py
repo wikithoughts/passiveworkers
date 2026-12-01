@@ -40,6 +40,7 @@ such only own same too very s t just also against between through during before 
 """.split())
 
 _MARKER = re.compile(r"[SL]\d+")                 # a single citation marker, e.g. S3 / L1
+_CITATION_SPAN = re.compile(rf"\[\s*{_MARKER.pattern}(?:\s*,\s*{_MARKER.pattern})*\s*\]")
 _BRACKET = re.compile(r"\[([^\]]*)\]")           # contents of every [...] span
 _DIGIT = re.compile(r"\d")
 _SENT_SPLIT = re.compile(r"(?<=[.!?])\s+")       # naive sentence split (good enough for an eval)
@@ -67,9 +68,8 @@ def tokenize(text: str) -> list[str]:
 
 
 def _strip_markers(text: str) -> str:
-    """Remove [...] spans so the markers themselves never count as claim content
-    (otherwise every cited sentence carries a guaranteed-missing 's3' token)."""
-    return _BRACKET.sub(" ", text or "")
+    """Remove citation-only spans while keeping literal bracketed claim text."""
+    return _CITATION_SPAN.sub(" ", text or "")
 
 
 def content_tokens(text: str) -> set[str]:

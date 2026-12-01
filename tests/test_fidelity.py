@@ -27,9 +27,22 @@ def test_grounded_when_claim_appears_in_source():
 
 
 def test_markers_do_not_count_as_claim_content():
-    # 's1' must never become a guaranteed-missing token that drags content_cov down
-    with_marker = grounding_score("Revenue rose [S1]", "Revenue rose sharply.")
-    assert with_marker["content_cov"] == 1.0
+    source = "Revenue rose sharply."
+    assert grounding_score("Revenue rose [S1, L2][S3]", source) == grounding_score("Revenue rose", source)
+
+
+def test_bracketed_numbers_are_checked_against_the_source():
+    g = grounding_score("Revenue rose [42 percent in 2026] [S1]", "Revenue rose overall.")
+    assert g["missing_numbers"] == ["2026", "42"]
+    assert g["num_cov"] == 0.0
+    assert g["content_cov"] == 0.4
+    assert classify(g) == "WEAK"
+
+
+def test_bracketed_text_is_checked_when_it_is_the_whole_claim():
+    g = grounding_score("[North depot] [L2]", "North depot opened.")
+    assert g["n_content"] == 2
+    assert classify(g) == "GROUNDED"
 
 
 def test_missing_number_is_flagged_but_topic_still_overlaps():
