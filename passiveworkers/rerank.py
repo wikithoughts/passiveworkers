@@ -48,8 +48,9 @@ def rerank_listwise(query: str, passages: list[str], k: int | None = None, *,
         order = parsed.get("order") if isinstance(parsed, dict) else None
         if isinstance(order, list):
             seen: set[int] = set()
+            # JSON booleans decode to bool, a subclass of int.
             picked = [j for j in order
-                      if isinstance(j, int) and 0 <= j < n and not (j in seen or seen.add(j))]
+                      if type(j) is int and 0 <= j < n and not (j in seen or seen.add(j))]
             picked += [j for j in range(n) if j not in seen]   # append the omitted, original order
             return picked[:k]
     except Exception:

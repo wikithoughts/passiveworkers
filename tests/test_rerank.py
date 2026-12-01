@@ -31,6 +31,11 @@ def test_clamps_out_of_range_and_dedups(monkeypatch):
     assert R.rerank_listwise("q", ["a", "b", "c"]) == [0, 1, 2]
 
 
+def test_ignores_non_integer_indices(monkeypatch):
+    _stub_model(monkeypatch, '{"order":[true,false,4,1,4,2.0,"3",null,9,-1]}')
+    assert R.rerank_listwise("q", ["a", "b", "c", "d", "e"]) == [4, 1, 0, 2, 3]
+
+
 def test_identity_on_garbage_json(monkeypatch):
     _stub_model(monkeypatch, "not json at all")
     assert R.rerank_listwise("q", ["a", "b", "c"]) == [0, 1, 2]
