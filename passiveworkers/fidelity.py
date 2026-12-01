@@ -40,6 +40,12 @@ such only own same too very s t just also against between through during before 
 """.split())
 
 _MARKER = re.compile(r"[SL]\d+")                 # a single citation marker, e.g. S3 / L1
+# Candidate spans have no other word characters before Unicode normalization.
+_CITATION_SEPARATOR = r"[^\w\[\]]"
+_CITATION_SPAN = re.compile(
+    rf"\[{_CITATION_SEPARATOR}*{_MARKER.pattern}(?:{_CITATION_SEPARATOR}+{_MARKER.pattern})*"
+    rf"{_CITATION_SEPARATOR}*\]"
+)
 _BRACKET = re.compile(r"\[([^\]]*)\]")           # contents of every [...] span
 _DIGIT = re.compile(r"\d")
 _SENT_SPLIT = re.compile(r"(?<=[.!?])\s+")       # naive sentence split (good enough for an eval)
@@ -67,9 +73,14 @@ def tokenize(text: str) -> list[str]:
 
 
 def _strip_markers(text: str) -> str:
-    """Remove [...] spans so the markers themselves never count as claim content
-    (otherwise every cited sentence carries a guaranteed-missing 's3' token)."""
-    return _BRACKET.sub(" ", text or "")
+    """Remove citation-only spans while keeping literal bracketed claim text."""
+    def strip_if_citation(match: re.Match[str]) -> str:
+        span = match[0]
+        separators = _MARKER.sub(" ", span[1:-1])
+        # Some Unicode symbols, such as ㋋, normalize into claim words or numbers.
+        return span if tokenize(separators) else " "
+
+    return _CITATION_SPAN.sub(strip_if_citation, text or "")
 
 
 def content_tokens(text: str) -> set[str]:
