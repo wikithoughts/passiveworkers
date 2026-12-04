@@ -135,3 +135,11 @@ enrollment token minted the same way as step 3 (`--kind user` instead of `any`/`
 - **Back up `PW_DB`** (the SQLite file holding the ledger, accounts, and reputation).
   The store migrates its own schema on boot (`ALTER TABLE`), so upgrading in place is
   safe — losing the file is not recoverable.
+- **Handle takeover leftover check (B-122).** After #30 closed signup of reserved and
+  already-owned handles, a DB that existed *before* that fix may still contain a
+  `users` row named `__*__` or a user handle that matches a node owner. Point
+  `pworkers doctor --coordinator-db /path/to/PW_DB` at a copy of the file (read-only;
+  it never writes). It prints two integer counts and reports pre-existing collision
+  *order* as unknown (`nodes` has `last_seen`, not a registration timestamp). It
+  never prints handles or owner names. This command does not find the live
+  coordinator for you.

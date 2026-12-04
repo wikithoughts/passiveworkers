@@ -9,6 +9,8 @@ Make your computer work for you (and, opt-in, for others). Research is the flags
     pworkers serve                       # local research desk at http://127.0.0.1:8770
     pworkers status [--eta]               # is Ollama up? which models? library? joined?  (alias: pworkers doctor)
                                      # --eta probes tok/s and prints a real time estimate per depth
+    pworkers doctor --coordinator-db PATH # read-only counts of reserved handles / node-owner
+                                     # overlaps in a coordinator SQLite file (no identities)
     pworkers reports                     # list past reports
     pworkers library add <path|dir>      # index your own documents (private, local RAG)
     pworkers library list | search <query> | remove <path> | clear

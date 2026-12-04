@@ -13,6 +13,13 @@ round-by-round (R#) history and `docs/DECISIONS.md` for the rationale behind eac
 Not yet itemized here: the earlier post-0.5.0 merges #2–#28 (`git log v0.5.0..main`), including
 two user-visible ones — the `council`→`passiveworkers` / `pw`→`pworkers` rename (#18) and the
 OpenAI-compatible inference backend, `PW_INFERENCE_BACKEND` (#7). See `docs/ROADMAP.md` Round 39.
+### Added
+- **`pworkers doctor --coordinator-db PATH`** — a read-only SQLite audit of a coordinator DB:
+  counts of `__*__` reserved-handle users and of user handles that overlap a node owner
+  (case/whitespace-insensitive). Output is counts only, never identities. Pre-existing
+  collision order is reported as unknown because `nodes` stores `last_seen`, not a
+  registration time. The operator still has to point the command at the live file
+  (`docs/network/SELF_HOST.md`).
 ### Fixed
 - **The coordinator no longer has a `dev-token` default (PW-3, D56).** With `PW_TOKEN` unset it
   generates a random admin token on first start and persists it `0600` at
