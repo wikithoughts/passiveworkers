@@ -21,11 +21,11 @@ OpenAI-compatible inference backend, `PW_INFERENCE_BACKEND` (#7). See `docs/ROAD
   registration time. The operator still has to point the command at the live file
   (`docs/network/SELF_HOST.md`).
 ### Fixed
-- **FastAPI 0.165.1 is refused.** That release's native OpenTelemetry request
-  telemetry calls `get_logger` with three positional arguments against the default
+- **FastAPI is pinned below 0.142.** Native OpenTelemetry request telemetry
+  (0.142+) calls `get_logger` with three positional arguments against the default
   1-arg provider, so every TestClient/coordinator HTTP test failed (`TypeError`).
-  The pin is `fastapi>=0.115,<0.165.1` (0.165.0 was the last version that passed
-  on main).
+  The pin is `fastapi>=0.115,<0.142` (0.140.0 is the last release without
+  `_native_telemetry`).
 - **The coordinator no longer has a `dev-token` default (PW-3, D56).** With `PW_TOKEN` unset it
   generates a random admin token on first start and persists it `0600` at
   `~/.passiveworkers/admin_token` (never logged; the startup line names the file). `PW_TOKEN=dev-token`
