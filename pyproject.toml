@@ -34,7 +34,11 @@ classifiers = [
 dependencies = [
     "requests>=2.32",
     "ddgs>=9.0",
-    "fastapi>=0.115",
+    # 0.165.1 (2026-12-03) enables native OTel request telemetry that calls
+    # opentelemetry._logs.get_logger(name, version, provider, schema_url=...) and
+    # TypeErrors against the default 1-arg provider; TestClient and every
+    # coordinator HTTP test fail. 0.165.0 (2026-11-18) was the last green on main.
+    "fastapi>=0.115,<0.165.1",
     "uvicorn>=0.30",
     "psutil>=7.0",
     "pydantic>=2.0",
