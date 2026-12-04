@@ -34,7 +34,12 @@ classifiers = [
 dependencies = [
     "requests>=2.32",
     "ddgs>=9.0",
-    "fastapi>=0.115",
+    # Native OTel request telemetry landed in 0.142 and calls
+    # opentelemetry._logs.get_logger(name, version, provider, schema_url=...)
+    # which TypeErrors against the default 1-arg provider; TestClient and
+    # every coordinator HTTP test fail. 0.140.0 is the last release without
+    # `_native_telemetry`.
+    "fastapi>=0.115,<0.142",
     "uvicorn>=0.30",
     "psutil>=7.0",
     "pydantic>=2.0",

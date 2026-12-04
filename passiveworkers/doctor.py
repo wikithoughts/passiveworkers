@@ -89,7 +89,31 @@ def estimate_minutes(tok_per_sec: dict, analysts: list, editor: str, depth: str,
     return (low, high)
 
 
+def _coordinator_db_path(argv: list | None) -> str | None:
+    args = list(argv or [])
+    if "--coordinator-db" not in args:
+        return None
+    i = args.index("--coordinator-db")
+    if i + 1 >= len(args) or str(args[i + 1]).startswith("-"):
+        raise SystemExit("usage: pworkers doctor --coordinator-db PATH")
+    return args[i + 1]
+
+
 def main(argv: list | None = None) -> int:
+    try:
+        db_path = _coordinator_db_path(argv)
+    except SystemExit as e:
+        print(e)
+        return 2
+    if db_path is not None:
+        from passiveworkers.net.handle_audit import HandleAuditError, audit_coordinator_db, format_audit
+        try:
+            print(format_audit(audit_coordinator_db(db_path)))
+        except HandleAuditError as e:
+            print(e)
+            return 2
+        return 0
+
     eta = "--eta" in (argv or [])
     from passiveworkers import get_version
     print(f"Passive Workers v{get_version()} — status\n")
