@@ -60,7 +60,7 @@ def _save_asker_secret(base: str, handle: str, user_secret: str) -> None:
 def main(persist: bool = False) -> int:
     """`persist=False` (default, `python -m passiveworkers.net.submit`): unchanged legacy behavior —
     mints a fresh user each run and never saves the secret. `persist=True` (`pworkers ask`, R23
-    review): reuses a cached secret across runs and, on first signup, PRINTS AND SAVES it so
+    review): reuses a cached secret across runs and, on first signup, SAVES it (never prints the secret) so
     it doesn't evaporate at process exit (the F6 review finding)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("question")
@@ -106,7 +106,7 @@ def main(persist: bool = False) -> int:
     if persist and minted:
         _save_asker_secret(base, handle, user_secret)
         print(f"✓ new asker identity '{handle}' saved to {_asker_state_path()} (0600) — reused "
-              f"automatically by `pworkers ask`/`pworkers fetch`/`pworkers rate` for {base}.\n  secret: {user_secret}\n")
+              f"automatically by `pworkers ask`/`pworkers fetch`/`pworkers rate` for {base}.\n")
     headers = {"X-User-Secret": user_secret}
 
     body = {"question": args.question}

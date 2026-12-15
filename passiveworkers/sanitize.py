@@ -89,7 +89,25 @@ def _strip(text: str) -> str:
     return _INVISIBLE.sub(repl, text)
 
 
-_HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+_HTML_OPEN, _HTML_CLOSE = "<!--", "-->"
+
+
+def _strip_html_comments(text: str) -> str:
+    """Replace each ``<!-- ... -->`` with a space, in linear time (the regex ``<!--.*?-->`` backtracks
+    quadratically on input with many unclosed ``<!--``). An unclosed ``<!--`` is left as-is."""
+    out, i = [], 0
+    while True:
+        start = text.find(_HTML_OPEN, i)
+        if start < 0:
+            break
+        end = text.find(_HTML_CLOSE, start + len(_HTML_OPEN))
+        if end < 0:
+            break
+        out.append(text[i:start])
+        out.append(" ")
+        i = end + len(_HTML_CLOSE)
+    out.append(text[i:])
+    return "".join(out)
 
 OPEN = "<<<RETRIEVED-DATA"
 CLOSE = "END-RETRIEVED-DATA>>>"
@@ -103,13 +121,13 @@ def strip_invisible(text: str) -> str:
     (whitespace and newlines preserved). Use this to sanitize model OUTPUT before it enters a
     report: it neutralizes smuggled hidden characters re-emitted from an injected source while
     keeping markdown structure (lists, code, citations) intact."""
-    return _HTML_COMMENT.sub(" ", _strip(text or ""))
+    return _strip_html_comments(_strip(text or ""))
 
 
 def clean(text: str) -> str:
     """Strip invisible-text injection vectors and HTML comments from fetched content."""
     # invisibles go first, so a hidden char inside "<!--" can't stop the comment being removed
-    text = _HTML_COMMENT.sub(" ", _strip(text or ""))
+    text = _strip_html_comments(_strip(text or ""))
     return re.sub(r"[ \t]+", " ", text).strip()
 
 
@@ -131,7 +149,7 @@ def sanitize_brief(text: str, limit: int = 0) -> str:
     """Clean + length-bound a user-supplied brief/question. Returns a safe, trimmed string."""
     limit = limit or MAX_BRIEF_CHARS
     # invisibles go first, so a hidden char inside "<!--" can't stop the comment being removed
-    text = _HTML_COMMENT.sub(" ", _strip(text or ""))
+    text = _strip_html_comments(_strip(text or ""))
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)        # collapse runaway newlines (visual padding/DoS)
     text = text.strip()

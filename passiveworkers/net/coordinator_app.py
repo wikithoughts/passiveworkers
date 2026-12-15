@@ -55,6 +55,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from passiveworkers.net import admin_token as _admin_token
+from passiveworkers.net.admin_token import startup_note as _startup_notice
 from passiveworkers.net import geoip
 from passiveworkers.net.app import APP_HTML
 from passiveworkers.net.baseline import generate_baseline
@@ -116,9 +117,15 @@ def _resolve_admin_token() -> None:
     token = _admin_token.resolve(os.environ.get("PW_TOKEN"))
     if token != CONFIG.token:
         CONFIG = dataclasses.replace(CONFIG, token=token)
-    note = _admin_token.startup_note()   # built from the file path + event only, never the token
-    if note:
-        print(f"[coordinator] {note}", file=sys.stderr, flush=True)
+    _emit_startup_notice()
+
+
+def _emit_startup_notice() -> None:
+    """Print the operator note for the last resolve. It is built from the token file PATH and the
+    event only (see ``admin_token.startup_note``) and has no access to the token value."""
+    notice = _startup_notice()
+    if notice:
+        print(f"[coordinator] {notice}", file=sys.stderr, flush=True)
 
 
 _resolve_admin_token()

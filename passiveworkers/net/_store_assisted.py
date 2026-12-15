@@ -315,8 +315,8 @@ class _AssistedMixin(_StoreProtocol):
             # creation, so this can't fail on asker balance and pays exactly once).
             try:
                 self.ledger.release(t["owner"], pool, t["job_id"])   # per-job guard; atomic: refuses (mutating nothing) if
-            except InsufficientCredit as exc:           # escrow can't cover it — never go negative
-                return {"ok": False, "error": f"settlement refused: {exc}"}
+            except InsufficientCredit:                  # escrow can't cover it — never go negative
+                return {"ok": False, "error": "settlement refused: escrow cannot cover the payout"}
             try:
                 acct = self.ledger.accounts.get(t["owner"])
                 if acct:

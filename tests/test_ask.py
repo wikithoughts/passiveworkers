@@ -66,7 +66,7 @@ def test_ask_persists_and_prints_secret_on_first_run(tmp_path, monkeypatch, caps
     rc = _drive(monkeypatch, tmp_path, post, ["pworkers ask", "Q?", "--asker", "alice"])
     assert rc == 0
     out = capsys.readouterr().out
-    assert "secret:" in out and "SEC-1" in out
+    assert "SEC-1" not in out and "saved to" in out     # the secret is saved (0600), never printed
 
     p = tmp_path / "asker.json"
     assert p.exists()

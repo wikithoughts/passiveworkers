@@ -7,8 +7,9 @@ judged merge + the independent baseline, and saves everything needed for blind
 verdicts to /tmp/pw_trial/:
 
   results.json      — full per-question artifacts (question, category, merged,
-                      baseline, individual answers, scores, job_id) + the trial
-                      user secret (needed later to POST feedback votes).
+                      baseline, individual answers, scores, job_id).
+  user_secret       — the trial user secret (needed later to POST feedback
+                      votes), written separately with owner-only 0600 mode.
   blind_pairs.json  — per question: {qid, category, question, A, B} with
                       council/baseline RANDOMLY assigned to A/B.
   mapping.json      — the hidden A/B key. Judges read blind_pairs.json, commit
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import pathlib
 import sys
 import time
@@ -30,6 +32,17 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = pathlib.Path("/tmp/pw_trial")
 OUT.mkdir(exist_ok=True)
+USER_SECRET_FILE = "user_secret"   # the trial user's secret lives here (0600), never in results.json
+
+
+def write_private(path: pathlib.Path, data: bytes) -> None:
+    """Write ``data`` to ``path`` readable by the owner only (0600), even if the file pre-existed."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        os.write(fd, data)
+    finally:
+        os.close(fd)
 
 QUESTIONS = [
     ("geo", "What do people in Finland actually pay for home electricity right now, and is fixed or spot pricing the better deal this year?"),
@@ -128,8 +141,8 @@ def main() -> int:
         mapping[str(n)] = {"A": "council" if council_is_a else "single",
                            "B": "single" if council_is_a else "council", "job_id": jid}
 
-    (OUT / "results.json").write_text(json.dumps(
-        {"user_secret": secret, "results": results}, indent=2))
+    (OUT / "results.json").write_text(json.dumps({"results": results}, indent=2))
+    write_private(OUT / USER_SECRET_FILE, secret.encode())
     (OUT / "blind_pairs.json").write_text(json.dumps(pairs, indent=2))
     (OUT / "mapping.json").write_text(json.dumps(mapping, indent=2))
     ok = sum(1 for r in results if "merged" in r)

@@ -70,6 +70,7 @@ def finalize() -> None:
     env = dict(l.strip().split("=", 1) for l in open(ROOT / ".vps.env") if "=" in l)
     base = f"http://127.0.0.1:{env['PW_PORT']}"
     res = json.loads((OUT / "results.json").read_text())
+    user_secret = (OUT / "user_secret").read_text().strip()   # written 0600 by run_trial.py
     mapping = json.loads((OUT / "mapping.json").read_text())
     ja = json.loads((OUT / "judge_a.json").read_text())
     jb = json.loads((OUT / "judge_b.json").read_text())          # {"n": "A"|"B"|"tie"}
@@ -88,7 +89,7 @@ def finalize() -> None:
         req = urllib.request.Request(f"{base}/jobs/{m['job_id']}/feedback",
                                      data=json.dumps({"verdict": verdict}).encode(),
                                      headers={"Content-Type": "application/json",
-                                              "X-User-Secret": res["user_secret"]})
+                                              "X-User-Secret": user_secret})
         try:
             urllib.request.urlopen(req, timeout=15)
         except Exception as e:
