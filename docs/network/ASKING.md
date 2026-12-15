@@ -10,8 +10,8 @@ asker-side flow: submit a job, fetch a file deliverable, verify it, rate it.
 export PW_COORDINATOR=https://<coordinator-url>
 pworkers ask "What changed in EU AI Act enforcement this quarter?" --enroll-token <token>
 ```
-On first run, `pworkers ask` signs up a new asker identity, **prints the minted secret, and
-saves it** to `~/.passiveworkers/asker.json` (owner-only, `0600`) — so unlike the raw
+On first run, `pworkers ask` signs up a new asker identity, **saves the minted secret
+(never printing it)** to `~/.passiveworkers/asker.json` (owner-only, `0600`) — so unlike the raw
 API, the secret can't evaporate when the process exits. Every later `pworkers ask`, `pw
 fetch`, and `pworkers rate` against the same `PW_COORDINATOR` reuses it automatically; no
 need to re-export a secret or pass `--enroll-token` again.

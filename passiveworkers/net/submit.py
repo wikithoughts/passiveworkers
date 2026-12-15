@@ -159,7 +159,7 @@ def main(persist: bool = False) -> int:
 
 def ask_main() -> int:
     """`pworkers ask "<brief>"` (R23 review): the asker front door. Same engine as
-    `python -m passiveworkers.net.submit`, but persists+prints the minted secret so it doesn't
+    `python -m passiveworkers.net.submit`, but saves the minted secret to the 0600 asker state file (never printing it) so it doesn't
     evaporate at process exit (F6) — `pworkers fetch`/`pworkers rate` read it back automatically."""
     return main(persist=True)
 

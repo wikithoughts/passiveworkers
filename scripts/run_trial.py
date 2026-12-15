@@ -25,24 +25,61 @@ import hashlib
 import json
 import os
 import pathlib
+import stat
 import sys
+import tempfile
 import time
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = pathlib.Path("/tmp/pw_trial")
-OUT.mkdir(exist_ok=True)
 USER_SECRET_FILE = "user_secret"   # the trial user's secret lives here (0600), never in results.json
 
 
-def write_private(path: pathlib.Path, data: bytes) -> None:
-    """Write ``data`` to ``path`` readable by the owner only (0600), even if the file pre-existed."""
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+def ensure_private_dir(path: pathlib.Path) -> pathlib.Path:
+    """Return ``path`` as an owner-only (0700) real directory that this user owns.
+
+    A shared temp location may be pre-created by someone else, so a symlink, a non-directory, or a
+    directory owned by another user is refused (never trusted), and our own directory is tightened.
+    """
     try:
-        os.fchmod(fd, 0o600)
-        os.write(fd, data)
-    finally:
-        os.close(fd)
+        path.mkdir(mode=0o700)
+    except FileExistsError:
+        pass
+    st = path.lstat()                      # lstat: a symlink is reported as a link, never followed
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+        raise SystemExit(f"refusing {path}: not a plain directory")
+    if st.st_uid != os.getuid():
+        raise SystemExit(f"refusing {path}: not owned by the current user")
+    if stat.S_IMODE(st.st_mode) != 0o700:
+        path.chmod(0o700)
+    return path
+
+
+def write_private(path: pathlib.Path, data: bytes) -> None:
+    """Atomically write ``data`` to ``path`` readable by the owner only (0600).
+
+    Written to a fresh 0600 temp file in the same directory (``mkstemp`` is ``O_EXCL`` and never
+    follows a symlink), fsynced, then ``os.replace``d over the target: a failed write leaves any
+    previous valid credential intact, and a pre-existing symlink or loose-mode file is replaced,
+    not written through.
+    """
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        try:
+            os.fchmod(fd, 0o600)
+            os.write(fd, data)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
 
 QUESTIONS = [
     ("geo", "What do people in Finland actually pay for home electricity right now, and is fixed or spot pricing the better deal this year?"),
@@ -91,6 +128,7 @@ def wait_idle(base: str) -> None:
 
 
 def main() -> int:
+    ensure_private_dir(OUT)
     env = _env()
     base = f"http://127.0.0.1:{env['PW_PORT']}"
     u = _req(base, "/users", {"handle": f"trial_{int(time.time())}"})

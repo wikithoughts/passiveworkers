@@ -191,7 +191,10 @@ def report(name: str):
     # user input is only ever a dict key, never part of a filesystem path (no traversal).
     known = {q.name: q for q in REPORTS.glob("*.md")} if REPORTS.exists() else {}
     p = known.get(name)
-    if p is None or not p.is_file():
+    if p is None or p.is_symlink() or not p.is_file():
+        raise HTTPException(404)
+    # defence in depth: whatever the entry is, it must resolve strictly inside REPORTS
+    if not p.resolve().is_relative_to(REPORTS.resolve()):
         raise HTTPException(404)
     return p.read_text()
 

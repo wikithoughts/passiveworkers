@@ -51,7 +51,7 @@ def _drive(monkeypatch, tmp_path, post, argv):
     return S.ask_main()
 
 
-def test_ask_persists_and_prints_secret_on_first_run(tmp_path, monkeypatch, capsys):
+def test_ask_saves_secret_to_state_file_without_printing_it_on_first_run(tmp_path, monkeypatch, capsys):
     calls = {"users": 0, "jobs": 0}
 
     def post(url, **kw):

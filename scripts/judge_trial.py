@@ -66,11 +66,23 @@ def judge_a() -> None:
     print(f"\nJudge A done → {OUT}/judge_a.json", flush=True)
 
 
+def _load_user_secret(res: dict) -> str:
+    """The trial user's secret: the split 0600 file written by run_trial.py, else (trials completed
+    before the split) the legacy ``user_secret`` key inside results.json. Read-only: never written back."""
+    f = OUT / "user_secret"
+    if f.exists():
+        return f.read_text().strip()
+    legacy = res.get("user_secret")
+    if not legacy:
+        raise SystemExit(f"no trial user secret: {f} is missing and results.json has none")
+    return str(legacy)
+
+
 def finalize() -> None:
     env = dict(l.strip().split("=", 1) for l in open(ROOT / ".vps.env") if "=" in l)
     base = f"http://127.0.0.1:{env['PW_PORT']}"
     res = json.loads((OUT / "results.json").read_text())
-    user_secret = (OUT / "user_secret").read_text().strip()   # written 0600 by run_trial.py
+    user_secret = _load_user_secret(res)
     mapping = json.loads((OUT / "mapping.json").read_text())
     ja = json.loads((OUT / "judge_a.json").read_text())
     jb = json.loads((OUT / "judge_b.json").read_text())          # {"n": "A"|"B"|"tie"}
