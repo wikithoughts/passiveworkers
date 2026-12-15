@@ -141,6 +141,19 @@ def test_submit_does_not_print_minted_secret(monkeypatch, tmp_path, capsys):
     assert stat.S_IMODE(os.stat(tmp_path / "asker.json").st_mode) == 0o600
 
 
+def test_rotation_note_keeps_mode_diagnostic_and_never_the_token(tmp_path, monkeypatch):
+    import passiveworkers.net.admin_token as at
+    monkeypatch.setenv("PW_HOME", str(tmp_path))
+    f = tmp_path / "admin_token"
+    f.write_text("SYNTHETIC-TOKEN-0123456789abcdefghij")
+    f.chmod(0o644)
+    tok = at.resolve(None)
+    note = at.startup_note()
+    assert "was mode 0644" in note and str(f) in note
+    assert tok not in note and "SYNTHETIC-TOKEN" not in note
+    assert at._octal(0o600) == "0600" and at._octal(0o100755) == "0755"
+
+
 # ── py/clear-text-logging-sensitive-data (coordinator startup note) ──────────────────────────────
 def test_startup_notice_printed_to_stderr(monkeypatch, capsys):
     import passiveworkers.net.coordinator_app as ca
