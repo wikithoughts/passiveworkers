@@ -226,7 +226,8 @@ def test_deliver_refused_cleanly_when_escrow_cannot_cover(store, monkeypatch):
     assert store.accept_assisted(tid, "bobnode", "bob")["ok"]
     store.ledger._escrow().balance = 0.0                          # simulate a desynced escrow
     out = store.deliver_assisted(tid, "bobnode", "done")
-    assert not out["ok"] and "settlement refused" in out["error"]
+    # fixed text only — never the exception's message (CodeQL py/stack-trace-exposure, POST .../deliver)
+    assert not out["ok"] and out["error"] == "settlement refused: escrow cannot cover the payout"
     assert store.job_status(j["job_id"]) == "assisting"           # not marked done/paid
     assert store.ledger.accounts["bob"].balance == 100.0          # starter only, nothing paid
     assert store.ledger._escrow().balance == 0.0                  # never driven negative

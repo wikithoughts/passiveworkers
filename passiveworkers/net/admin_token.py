@@ -47,6 +47,14 @@ except ImportError:
 
 LEGACY_DEV_TOKEN = "dev-token"
 
+# Permission bits shown in operator notes come from this fixed table, indexed by the mode: the note
+# text is then built from constants, never from the values read alongside the token file's content.
+_OCTAL_MODES = tuple(f"{i:04o}" for i in range(0o10000))
+
+
+def _octal(mode: int) -> str:
+    return _OCTAL_MODES[mode & 0o7777]
+
 
 class Event(enum.Enum):
     EXPLICIT = "explicit"      # PW_TOKEN supplied by the operator
@@ -220,7 +228,7 @@ def _check_home(directory: pathlib.Path, state: _State) -> None:
         raise RuntimeError(f"PW_HOME ({directory}) is writable by other users (mode {mode:04o}); refusing "
                            "to keep the admin token there. `chmod go-w` it or set a strong PW_TOKEN.")
     if mode & 0o020:
-        state.warnings.append(f"{directory} is group-writable (mode {mode:04o}) but its group is your "
+        state.warnings.append(f"{directory} is group-writable (mode {_octal(mode)}) but its group is your "
                               "private group, so the admin token is kept there; `chmod g-w` it to "
                               "silence this")
 
@@ -294,7 +302,7 @@ def _load_or_create_locked(path: pathlib.Path, state: _State) -> str:
                     "PW_TOKEN (e.g. `openssl rand -hex 24`), move PW_HOME to a POSIX filesystem, or, "
                     "if the volume is private to you, set PW_ALLOW_LOOSE_TOKEN_FILE=1 to keep it.")
             state.warnings.append("filesystem does not enforce permissions; token not rotated, and the "
-                                  f"token file {path} is READABLE BY OTHER USERS (mode {mode:04o}); set "
+                                  f"token file {path} is READABLE BY OTHER USERS (mode {_octal(mode)}); set "
                                   "PW_TOKEN or move PW_HOME to a POSIX filesystem")
             if _valid(existing):
                 state.event = Event.ADOPTED
@@ -348,7 +356,7 @@ def startup_note() -> str | None:
     msg = {
         Event.GENERATED: f"generated a random admin token on first start and saved it to {path} (mode 0600)",
         Event.ROTATED: (f"{path} was group/world accessible, so its token is treated as compromised: "
-                        f"rotated (was mode {mode:04o}); a new admin token was saved there (mode 0600)"),
+                        f"rotated (was mode {_octal(mode)}); a new admin token was saved there (mode 0600)"),
         Event.REPAIRED: f"{path} was empty or malformed; generated a new admin token there (mode 0600)",
         Event.ADOPTED: f"using the generated admin token in {path}",
     }[state.event]

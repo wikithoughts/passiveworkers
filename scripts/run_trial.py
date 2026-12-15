@@ -7,8 +7,9 @@ judged merge + the independent baseline, and saves everything needed for blind
 verdicts to /tmp/pw_trial/:
 
   results.json      — full per-question artifacts (question, category, merged,
-                      baseline, individual answers, scores, job_id) + the trial
-                      user secret (needed later to POST feedback votes).
+                      baseline, individual answers, scores, job_id).
+  user_secret       — the trial user secret (needed later to POST feedback
+                      votes), written separately with owner-only 0600 mode.
   blind_pairs.json  — per question: {qid, category, question, A, B} with
                       council/baseline RANDOMLY assigned to A/B.
   mapping.json      — the hidden A/B key. Judges read blind_pairs.json, commit
@@ -22,14 +23,63 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import pathlib
+import stat
 import sys
+import tempfile
 import time
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = pathlib.Path("/tmp/pw_trial")
-OUT.mkdir(exist_ok=True)
+USER_SECRET_FILE = "user_secret"   # the trial user's secret lives here (0600), never in results.json
+
+
+def ensure_private_dir(path: pathlib.Path) -> pathlib.Path:
+    """Return ``path`` as an owner-only (0700) real directory that this user owns.
+
+    A shared temp location may be pre-created by someone else, so a symlink, a non-directory, or a
+    directory owned by another user is refused (never trusted), and our own directory is tightened.
+    """
+    try:
+        path.mkdir(mode=0o700)
+    except FileExistsError:
+        pass
+    st = path.lstat()                      # lstat: a symlink is reported as a link, never followed
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+        raise SystemExit(f"refusing {path}: not a plain directory")
+    if st.st_uid != os.getuid():
+        raise SystemExit(f"refusing {path}: not owned by the current user")
+    if stat.S_IMODE(st.st_mode) != 0o700:
+        path.chmod(0o700)
+    return path
+
+
+def write_private(path: pathlib.Path, data: bytes) -> None:
+    """Atomically write ``data`` to ``path`` readable by the owner only (0600).
+
+    Written to a fresh 0600 temp file in the same directory (``mkstemp`` is ``O_EXCL`` and never
+    follows a symlink), fsynced, then ``os.replace``d over the target: a failed write leaves any
+    previous valid credential intact, and a pre-existing symlink or loose-mode file is replaced,
+    not written through.
+    """
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        try:
+            os.fchmod(fd, 0o600)
+            os.write(fd, data)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
 
 QUESTIONS = [
     ("geo", "What do people in Finland actually pay for home electricity right now, and is fixed or spot pricing the better deal this year?"),
@@ -78,6 +128,7 @@ def wait_idle(base: str) -> None:
 
 
 def main() -> int:
+    ensure_private_dir(OUT)
     env = _env()
     base = f"http://127.0.0.1:{env['PW_PORT']}"
     u = _req(base, "/users", {"handle": f"trial_{int(time.time())}"})
@@ -128,8 +179,8 @@ def main() -> int:
         mapping[str(n)] = {"A": "council" if council_is_a else "single",
                            "B": "single" if council_is_a else "council", "job_id": jid}
 
-    (OUT / "results.json").write_text(json.dumps(
-        {"user_secret": secret, "results": results}, indent=2))
+    (OUT / "results.json").write_text(json.dumps({"results": results}, indent=2))
+    write_private(OUT / USER_SECRET_FILE, secret.encode())
     (OUT / "blind_pairs.json").write_text(json.dumps(pairs, indent=2))
     (OUT / "mapping.json").write_text(json.dumps(mapping, indent=2))
     ok = sum(1 for r in results if "merged" in r)

@@ -13,7 +13,6 @@ report in ./reports/. The network app (passiveworkers/net) is the separate multi
 from __future__ import annotations
 
 import os
-import pathlib
 import re
 import sys
 import threading
@@ -188,8 +187,14 @@ def reports():
 
 @app.get("/report/{name}", response_class=PlainTextResponse)
 def report(name: str):
-    p = REPORTS / pathlib.Path(name).name      # basename only — no traversal
-    if not p.exists() or p.suffix != ".md":
+    # Look the name up among the directory's own *.md entries instead of building a path from it:
+    # user input is only ever a dict key, never part of a filesystem path (no traversal).
+    known = {q.name: q for q in REPORTS.glob("*.md")} if REPORTS.exists() else {}
+    p = known.get(name)
+    if p is None or p.is_symlink() or not p.is_file():
+        raise HTTPException(404)
+    # defence in depth: whatever the entry is, it must resolve strictly inside REPORTS
+    if not p.resolve().is_relative_to(REPORTS.resolve()):
         raise HTTPException(404)
     return p.read_text()
 
