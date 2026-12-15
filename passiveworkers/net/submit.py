@@ -105,7 +105,7 @@ def main(persist: bool = False) -> int:
             print("✗ could not create a user"); return 1
     if persist and minted:
         _save_asker_secret(base, handle, user_secret)
-        print(f"✓ new asker identity '{handle}' saved to {_asker_state_path()} (0600) — reused "
+        print(f"✓ new asker identity saved to {_asker_state_path()} (0600) — reused "
               f"automatically by `pworkers ask`/`pworkers fetch`/`pworkers rate` for {base}.\n")
     headers = {"X-User-Secret": user_secret}
 

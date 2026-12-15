@@ -135,6 +135,7 @@ def test_submit_does_not_print_minted_secret(monkeypatch, tmp_path, capsys):
     S.main(persist=True)
     out = capsys.readouterr()
     assert "SEKRET-XYZ" not in out.out + out.err
+    assert "alice" not in out.out + out.err  # Keep the identity handle out of the save notice too.
     assert "saved to" in out.out                                   # operator is still told where it went
     saved = json.loads((tmp_path / "asker.json").read_text())      # ...and it IS persisted, 0600
     assert saved["http://c"]["user_secret"] == "SEKRET-XYZ"
